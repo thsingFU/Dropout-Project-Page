@@ -35,3 +35,19 @@ footer{font-size:14px;color:#526760}
 #gallery #filters button{font-size:13px}
 #gallery .panel{min-width:0}
 @media(max-width:650px){header{flex-direction:column}.hero h2{font-size:18px}#filters button{flex:1 0 43%}#gallery #filters button{font-size:11px;padding:8px 4px}#digit{width:min(72px,100%)}}
+nav{letter-spacing:0}
+#overview{margin:0 auto 40px;max-width:840px;font-size:19px;text-align:center}
+#overview p{margin:auto}
+#overview a{color:#006e57;font-weight:600}
+#study,#scale,#errors,#reproduce{border-top:1px solid #cbdad5}
+#scales button[aria-pressed=true]{background:#ceff79;color:#102e26}
+#budget{display:block;margin-top:20px}
+#errors td,#errors th{padding:7px 3px}
+.gain{position:relative;text-align:center;width:26%}
+.gain i{position:absolute;top:15%;height:70%}
+.gain span{position:relative}
+details{border-top:1px solid #cbdad5;padding:16px 0}
+summary{font-size:18px;cursor:pointer;font-weight:600}
+pre{overflow:auto;padding:20px;background:#102e30;color:#ceff79;border-radius:12px}
+#reproduce a{color:#006e57;font-weight:bold}
+@media(max-width:650px){nav{justify-content:center}#overview{font-size:16px}#scales button{padding:9px;margin:3px}#errors table{font-size:12px}#errors th{font-size:11px}#scale table{font-size:12px}}

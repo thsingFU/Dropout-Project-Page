@@ -4,13 +4,13 @@
 </style>
 <style>svg{width:100%;display:block}button{margin:6px}h1{font-size:clamp(66px,10vw,120px)}td,th{padding:6px 2px}mark{background:#ceff79}input{accent-color:teal}article input{accent-color:#ceff79}</style>
 <link rel="stylesheet" href="lab.css">
-<header>◈ NEURAL LAB<nav><a href="#gallery">Predictions</a><a href="#method">Method</a><a href="#study">Results</a></nav></header>
+<header>◈ NEURAL LAB<nav><a href="#gallery">Predictions</a><a href="#method">Method</a><a href="#study">Results</a><a href="#scale">Data size</a><a href="#errors">Errors</a><a href="#reproduce">Reproduce</a></nav></header>
 <section class="hero"><small>JMLR  /  VOL. 15  ·  2014</small>
 <h1>Drop<span>out</span></h1>
 <h2>A Simple Way to Prevent Neural Networks<br>from Overfitting</h2>
 <p>Nitish Srivastava  Geoffrey Hinton  Alex Krizhevsky  Ilya Sutskever  Ruslan Salakhutdinov</p>
 <a href="https://jmlr.org/papers/v15/srivastava14a.html">Read the paper ↗</a> <a href="https://github.com/thsingFU/Dropout-Project-Page">GitHub ↗</a></section>
-<div id="gallery">
+<div id="overview"><p>Does dropout help when training data is scarce? Across 80 runs on handwritten digits, dropping 80% of hidden units helped at 300 images and hurt at 3,000. <a href="#scale">Compare the four training sizes ↓</a></p></div><div id="gallery">
 <small>01 / PREDICTION GALLERY  ·  EPOCH 100</small>
 <h2>One digit, two training strategies</h2>
 <p>Compare two models trained on the same images. Select a category to see where dropout helped or hurt. Each count covers the full test set for the selected seed.</p><div class=row><div id="filters"></div><select id="run" aria-label="Gallery seed"><option value="0">Seed 0</option><option value="1">Seed 1</option><option value="2">Seed 2</option><option value="3">Seed 3</option><option value="4">Seed 4</option></select></div>
@@ -23,14 +23,15 @@
 <div id="strip"></div><p id="delta"></p>
 </div>
 <section id="method"><small>02 / METHOD</small><h2>Which paths carry a signal during training?</h2>
-<p>Both classifiers above use every hidden unit at test time. During training, dropout independently silences each hidden unit with probability p. Play the simulation to see different subnetworks at the same rate, then switch to inference.</p></section>
+<p>A classifier might recognize a 9 only when a loop detector and a stroke detector fire together. If a stroke is faint, this reliance can fail. The original paper asks whether randomly removing a unit during training could encourage other units to carry useful information on their own.</p>
+<p>With ten hidden units there are 2¹⁰ = 1,024 possible masks. These subnetworks share weights. A small update to one path can therefore affect many subnetworks. This sharing makes it practical to train many combinations without storing separate models.</p><p>Both classifiers above use every hidden unit at test time. During training, dropout independently silences each hidden unit with probability p. Play the simulation to see different subnetworks at the same rate, then switch to inference.</p></section>
 <article><small>02 / SUBNETWORK SAMPLER  ·  ILLUSTRATION</small>
 <svg id="net" viewBox="0 0 800 300" aria-label="Input, masked hidden units and output"></svg>
 <div class=row><label>Dropout rate p <output id="pct"></output><input type=range id="rate" min=0 max=90 step=5 value=50></label><button id="sample">Resample</button><button id="play">▶ Play</button><button id="mode">Show inference</button></div><div id="info"></div></article>
 <section><h2>Why does the signal stay on scale?</h2>
 <p>The original paper scales outgoing weights at inference by the probability of keeping a unit. Our implementation scales activations during training instead. For an activation h, the mask m equals 1 with probability 1 − p and 0 otherwise. Training passes m · h / (1 − p) to the next layer. Inference passes h unchanged.</p>
 <aside id="example"></aside>
-<p>This preserves the expected activation of each unit. After nonlinear transformations, the full network only approximates the average prediction of the sampled subnetworks.</p></section>
+<details open><summary>Derive the mean and variance</summary><p>Write q = 1 − p and Y = mh/q. Holding h fixed, Y is h/q with probability q and zero otherwise. Since m² = m, its first two moments follow directly.</p><aside>E[Y] = q · h/q = h<br>E[Y²] = q · h²/q² = h²/q<br>Var(Y) = h²/q − h² = h²p/q</aside><p>For h = 2 and p = 0.8, a surviving unit transmits 10. The mean stays at 2, but the variance reaches 16. During backpropagation, the gradient through this mask also gets multiplied by m/q. A dropped unit receives no gradient from that example.</p></details><p>This preserves the expected activation of each unit. After nonlinear transformations, the full network only approximates the average prediction of the sampled subnetworks.</p></section>
 <section id="study"><small>03 / UCI DIGITS  ·  20 RUNS</small><h2>Four dropout rates on 300 training images</h2>
 <p>We sampled 30 training images per class from the <a href="https://archive.ics.uci.edu/dataset/80/optical+recognition+of+handwritten+digits">UCI handwritten digits dataset</a>. Our classifier has 64 inputs, 128 ReLU units and 10 outputs. Only the hidden layer uses dropout. Within each seed, all four models share training examples, initial weights and batch order. We evaluated on all 1,797 official test images.</p>
 <b>Test accuracy (%) by epoch</b>
@@ -41,6 +42,31 @@
 <h2>The highest mean came with more variation</h2>
 <p>At epoch 100, p = 0.8 reached <mark>92.53%</mark> mean accuracy, 0.77 percentage points above the baseline. Its standard deviation also rose from 0.28 to 0.76 points. The lead over p = 0.5 was just 0.09 points. Select individual seeds to see how the ranking changes.</p>
 <p>We fixed the training budget at 100 epochs. These test curves describe a small experiment with five seeds. Choosing a dropout rate would require a separate validation set. This independent study illustrates the paper’s mechanism on a smaller dataset and model.</p></section>
+<section id="scale"><small>04 / TRAINING SET SIZE · 80 RUNS IN TOTAL</small>
+<h2>Does the advantage survive with more data?</h2>
+<p>We repeated the experiment with 15, 30, 120 and 300 images per digit. To keep the training budget constant, each model processed 30,000 examples in batches of 30. Select a training set size to compare the four rates.</p>
+<div id="scales" role="group" aria-label="Training set size"></div>
+<b id="budget"></b>
+<table><thead><tr><th>Rate</th><th>Mean test</th><th>Δ points</th><th>Seeds beating baseline</th></tr></thead><tbody id="paired"></tbody></table>
+<p>At 300 images, heavy dropout improved the mean by 0.77 points. At 3,000, it reduced the mean by 0.60 points. The moderate rate of 0.5 stayed above the baseline at all four sizes, with a margin of only 0.09 points at 3,000.</p>
+<aside><b>WHAT CHANGED?</b><br>At 150 images, each example appeared 200 times. At 3,000 it appeared only ten times. The smaller dataset offered more chances to memorize each example. Our design holds the number of updates fixed, so it cannot separate data diversity from repeated exposure. A follow-up could hold epochs fixed instead.</aside></section>
+<section id="errors"><small>05 / CLASS-LEVEL ERRORS</small>
+<h2>Which digits get harder?</h2>
+<p>Return to the 300-image experiment. Each row measures recall, the share of images of a given digit classified correctly. Compare the baseline with another rate across five seeds.</p>
+<div id="breakdown"><label>Comparison rate <select id="comparison"><option value="1">p = 0.2</option><option value="2">p = 0.5</option><option selected value="3">p = 0.8</option></select></label>
+<table><thead><tr><th>Digit</th><th>Base %</th><th>New %</th><th>Δ points</th><th>Top error (n)</th></tr></thead><tbody id="digitRows"></tbody></table></div>
+<p>“Top error” gives the most frequent wrong prediction for the selected model and its count across all five runs. The same test image can contribute five times. Repeated predictions are correlated.</p>
+<p>With p = 0.8, the models correctly classified 838 of 885 presentations of digit 2, up from 819. For digit 8, the count fell from 715 to 700 out of 870. The overall gain hides these losses. <a href="#gallery">Browse new errors</a> to inspect individual images.</p></section>
+<section id="reproduce"><small>06 / REPRODUCIBILITY</small><h2>Run the experiment</h2>
+<p>Use Python 3 with NumPy. Save the <a href="https://archive.ics.uci.edu/static/public/80/optical+recognition+of+handwritten+digits.zip">UCI archive</a> as digits.zip alongside <a href="train.py" download>train.py</a>. The script reads the official training and test splits directly from the archive.</p>
+<pre>python3 -m pip install numpy
+python3 train.py digits.zip</pre>
+<p><a href="#" id="csv" download="dropout-80-runs.csv">Download all 80 results (CSV) ↓</a> · <a href="https://jmlr.org/papers/volume15/srivastava14a/srivastava14a.pdf">Original paper (PDF) ↗</a></p>
+<details open><summary>Training protocol and outputs</summary><p>Divide pixel intensities by 16, flatten each 8 × 8 image and optimize softmax cross-entropy using plain SGD at a learning rate of 0.1. The hidden layer uses He normal initialization. The output weights have standard deviation 1/√128. Biases start at zero. Seeds 0–4 control the data and weights. A separate generator seeded at 100–104 supplies the masks.</p>
+<p>results.js stores learning curves, gallery.js stores per-image predictions for the 300-image study, and sizes.js stores final scores for every run. Numerical rounding can vary across environments.</p></details>
+<details><summary>Why can the training accuracy reach 100% with dropout?</summary><p>We score the training set in inference mode. During optimization, every batch uses random masks. The complete network can still memorize the training examples. This is why we also report test accuracy and the gap between the two.</p></details>
+<details><summary>What can we conclude from five seeds?</summary><p>The comparisons are paired within each training size. The same seed controls which examples enter all four models. The training subsets across different sizes are not guaranteed to be nested. All evaluations reuse the same test set. The results describe these runs and cannot establish a universally best rate.</p></details>
+<details><summary>How does this study relate to the 2014 paper?</summary><p>Srivastava and colleagues evaluated dropout across vision, speech and other supervised tasks. We isolate one mechanism in a small classifier. All scores on this page come from our own runs. Dataset, architecture and optimization choices differ from the paper’s benchmarks.</p></details></section>
 <footer>Dropout: A Simple Way to Prevent Neural Networks from Overfitting<br>Nitish Srivastava · Geoffrey Hinton · Alex Krizhevsky · Ilya Sutskever · Ruslan Salakhutdinov<br>JMLR 15 (2014), 1929–1958  /  Independent course project<br>Data from Alpaydin & Kaynak, Optical Recognition of Handwritten Digits, UCI, <a href="https://doi.org/10.24432/C50P49">DOI</a> · CC BY 4.0</footer>
 <script src="results.js"></script><script>
 const $=s=>document.getElementById(s)
@@ -81,4 +107,4 @@ function chart(){
  $('epoch').textContent=(t+1)*10;$('plot').innerHTML=svg;$('rows').innerHTML=html
 }
 $('time').oninput=$('seed').onchange=chart;chart()
-</script><script src="gallery.js"></script><script src="gallery-ui.js"></script></html>
+</script><script src="gallery.js"></script><script src="gallery-ui.js"></script><script src="sizes.js"></script><script src="explore.js"></script></html>
