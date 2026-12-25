@@ -1,0 +1,84 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Dropout · An Interactive Study</title>
+<style>
+*{box-sizing:border-box}body{background:#f5f4ee;color:#142e30;margin:auto;width:min(1100px,92%);font:16px/1.75 system-ui}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}header{padding:20px 0;border-bottom:1px solid}a{color:inherit}small,b,header{font:bold 13px monospace;letter-spacing:1px}h1{font:700 clamp(70px,11vw,145px)/1 system-ui;letter-spacing:-.07em;margin:22px 0}h2{font-size:clamp(23px,3vw,36px);margin:10px 0}section{padding:40px 0}article{background:#10373a;color:white;border-radius:22px;padding:4%;--lime:#ceff79}article small,strong{color:var(--lime)}figure{margin:0;flex:1;min-width:180px}canvas{display:block;width:100%;margin:12px 0}label{flex:1;min-width:160px}input{width:100%;accent-color:#ceff79}button{border:none;border-radius:30px;padding:12px 20px;background:#ceff79;color:#122;cursor:pointer}aside{background:#e6eadf;padding:22px;border-radius:16px}table{border-collapse:collapse;width:100%;text-align:right}td,th{padding:9px;border-bottom:1px solid #bcc9bf}footer{padding:24px 0;border-top:1px solid}p{max-width:780px}output{float:right;color:#ceff79}
+</style>
+<style>svg{width:100%;display:block}button{margin:6px}h1{font-size:clamp(66px,10vw,120px)}td,th{padding:6px 2px}mark{background:#ceff79}input{accent-color:teal}article input{accent-color:#ceff79}</style>
+<link rel="stylesheet" href="lab.css">
+<header>◈ NEURAL LAB<nav><a href="#gallery">Predictions</a><a href="#method">Method</a><a href="#study">Results</a></nav></header>
+<section class="hero"><small>JMLR  /  VOL. 15  ·  2014</small>
+<h1>Drop<span>out</span></h1>
+<h2>A Simple Way to Prevent Neural Networks<br>from Overfitting</h2>
+<p>Nitish Srivastava  Geoffrey Hinton  Alex Krizhevsky  Ilya Sutskever  Ruslan Salakhutdinov</p>
+<a href="https://jmlr.org/papers/v15/srivastava14a.html">Read the paper ↗</a> <a href="https://github.com/thsingFU/Dropout-Project-Page">GitHub ↗</a></section>
+<div id="gallery">
+<small>01 / PREDICTION GALLERY  ·  EPOCH 100</small>
+<h2>One digit, two training strategies</h2>
+<p>Compare two models trained on the same images. Select a category to see where dropout helped or hurt. Each count covers the full test set for the selected seed.</p><div class=row><div id="filters"></div><select id="run" aria-label="Gallery seed"><option value="0">Seed 0</option><option value="1">Seed 1</option><option value="2">Seed 2</option><option value="3">Seed 3</option><option value="4">Seed 4</option></select></div>
+<div class="compare">
+<div class="panel">Input · 8 × 8<canvas id="digit"></canvas><span id="truth"></span></div>
+<div class="panel">p = 0<strong id="before"></strong><span id="beforeText"></span></div>
+<div class="panel">p = 0.8<strong id="after"></strong><span id="afterText"></span></div>
+</div>
+<div class=row><span id="detail" aria-live="polite"></span><div><button id="prev" aria-label="Previous image">←</button><button id="next" aria-label="Next image">→</button></div></div>
+<div id="strip"></div><p id="delta"></p>
+</div>
+<section id="method"><small>02 / METHOD</small><h2>Which paths carry a signal during training?</h2>
+<p>Both classifiers above use every hidden unit at test time. During training, dropout independently silences each hidden unit with probability p. Play the simulation to see different subnetworks at the same rate, then switch to inference.</p></section>
+<article><small>02 / SUBNETWORK SAMPLER  ·  ILLUSTRATION</small>
+<svg id="net" viewBox="0 0 800 300" aria-label="Input, masked hidden units and output"></svg>
+<div class=row><label>Dropout rate p <output id="pct"></output><input type=range id="rate" min=0 max=90 step=5 value=50></label><button id="sample">Resample</button><button id="play">▶ Play</button><button id="mode">Show inference</button></div><div id="info"></div></article>
+<section><h2>Why does the signal stay on scale?</h2>
+<p>The original paper scales outgoing weights at inference by the probability of keeping a unit. Our implementation scales activations during training instead. For an activation h, the mask m equals 1 with probability 1 − p and 0 otherwise. Training passes m · h / (1 − p) to the next layer. Inference passes h unchanged.</p>
+<aside id="example"></aside>
+<p>This preserves the expected activation of each unit. After nonlinear transformations, the full network only approximates the average prediction of the sampled subnetworks.</p></section>
+<section id="study"><small>03 / UCI DIGITS  ·  20 RUNS</small><h2>Four dropout rates on 300 training images</h2>
+<p>We sampled 30 training images per class from the <a href="https://archive.ics.uci.edu/dataset/80/optical+recognition+of+handwritten+digits">UCI handwritten digits dataset</a>. Our classifier has 64 inputs, 128 ReLU units and 10 outputs. Only the hidden layer uses dropout. Within each seed, all four models share training examples, initial weights and batch order. We evaluated on all 1,797 official test images.</p>
+<b>Test accuracy (%) by epoch</b>
+<svg id="plot" viewBox="0 0 720 260"></svg>
+<div class=row><label>Epoch <span id="epoch"></span><input id="time" type=range min=1 max=10 value=10></label><select id="seed" aria-label="Learning curve seed"><option>Five-seed mean</option><option>Seed 0</option><option>Seed 1</option><option>Seed 2</option><option>Seed 3</option><option>Seed 4</option></select></div>
+<table><thead><tr><th>Rate</th><th>Training %</th><th>Test %</th><th>Test SD¹</th></tr></thead><tbody id="rows"></tbody></table>
+<small>¹ Sample standard deviation across five seeds in percentage points, even when viewing a single run. The y-axis spans 85–95%.</small>
+<h2>The highest mean came with more variation</h2>
+<p>At epoch 100, p = 0.8 reached <mark>92.53%</mark> mean accuracy, 0.77 percentage points above the baseline. Its standard deviation also rose from 0.28 to 0.76 points. The lead over p = 0.5 was just 0.09 points. Select individual seeds to see how the ranking changes.</p>
+<p>We fixed the training budget at 100 epochs. These test curves describe a small experiment with five seeds. Choosing a dropout rate would require a separate validation set. This independent study illustrates the paper’s mechanism on a smaller dataset and model.</p></section>
+<footer>Dropout: A Simple Way to Prevent Neural Networks from Overfitting<br>Nitish Srivastava · Geoffrey Hinton · Alex Krizhevsky · Ilya Sutskever · Ruslan Salakhutdinov<br>JMLR 15 (2014), 1929–1958  /  Independent course project<br>Data from Alpaydin & Kaynak, Optical Recognition of Handwritten Digits, UCI, <a href="https://doi.org/10.24432/C50P49">DOI</a> · CC BY 4.0</footer>
+<script src="results.js"></script><script>
+const $=s=>document.getElementById(s)
+let inference=false,timer
+function draw(){
+ const p=$('rate').value/100,q=1-p
+ let paths='',dots='',count=0
+ function dot(x,y,on){dots+='<circle cx="'+x+'" cy="'+y+'" r="10" fill="'+(on?'#ceff79':'#10373a')+'" stroke="#87aba5"/>'}
+ for(let i=0;i<10;i++){
+ const y=24+i*28,on=inference||Math.random()<q
+ count+=on;dot(400,y,on)
+ for(let [x,n] of [[90,6],[710,3]])for(let j=0;j<n;j++){
+ const v=150+(j-(n-1)/2)*42
+ if(!i)dot(x,v,true)
+ if(on)paths+='<path d="M400 '+y+' L'+x+' '+v+'" stroke="#a5ecd5" opacity=".42" stroke-width="2"/>'
+ }}
+ $('net').innerHTML=paths+dots
+ $('pct').value=Math.round(p*100)+'%'
+ $('info').textContent=(inference?'Inference':'Training')+' · Active units '+count+' / 10  ·  Connections '+count*9+' / 90'
+ $('example').textContent='For h = 2, training outputs zero with probability '+$('rate').value+'% and '+(2/q).toFixed(2)+' otherwise. The expected value stays at 2.'
+}
+function stop(){clearInterval(timer);timer=null;$('play').textContent='▶ Play'}
+$('mode').onclick=()=>{stop();inference=!inference;$('mode').textContent=inference?'Show training':'Show inference';$('play').disabled=$('sample').disabled=inference;draw()}
+$('play').onclick=()=>{if(timer)return stop();timer=setInterval(draw,600);$('play').textContent='Ⅱ Pause'}
+$('rate').oninput=$('sample').onclick=draw;draw()
+function chart(){
+ const t=$('time').value-1,s=$('seed').selectedIndex-1,avg=a=>a.reduce((x,y)=>x+y)/a.length
+ const lines=runs.map(group=>Array.from({length:10},(_,i)=>[0,1].map(j=>s<0?avg(group.map(r=>r[i][j])):group[s][i][j])))
+ const low=85,X=i=>64+i*69,Y=v=>220-200*(v-low)/(95-low)
+ let svg='',html=''
+ for(let v=low;v<=95;v+=2.5)svg+='<text x="1" y="'+(Y(v)+5)+'">'+v+'</text><path stroke="#ccd4ce" d="M50 '+Y(v)+'h650"/>'
+ for(let i=0;i<10;i++)svg+='<text x="'+(X(i)-12)+'" y="248">'+10*(i+1)+'</text>'
+ lines.forEach((a,j)=>{
+ let c=['#254785','#cd5023','#7547a5','#007765'][j],z=runs[j].map(r=>r[t][1]),sd=Math.sqrt(z.reduce((b,v)=>b+(v-avg(z))**2,0)/4)
+ svg+='<polyline fill="none" stroke="'+c+'" stroke-width="3" points="'+a.map((v,i)=>X(i)+','+Y(v[1])).join(' ')+'"/><circle fill="'+c+'" cx="'+X(t)+'" cy="'+Y(a[t][1])+'" r="6"/>'
+ html+='<tr><th style="color:'+c+'">● '+[0,.2,.5,.8][j]+'</th>'+[...a[t],sd].map(v=>'<td>'+v.toFixed(2)+'</td>').join('')+'</tr>'
+ })
+ $('epoch').textContent=(t+1)*10;$('plot').innerHTML=svg;$('rows').innerHTML=html
+}
+$('time').oninput=$('seed').onchange=chart;chart()
+</script><script src="gallery.js"></script><script src="gallery-ui.js"></script></html>
